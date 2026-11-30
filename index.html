@@ -73,8 +73,8 @@ const branch = "main";
 const numSamples = 15;
 
 const methods = [
-    ["Baseline (SSL-SE)", "ssl-se"],
-    ["GRPO-SE", "grpo-se"]
+    ["Baseline (SSL-SE)", "SSL-SE"],
+    ["GRPO-SE", "GRPO-SE"]
 ];
 
 const groupTitles = [
@@ -106,13 +106,13 @@ async function getFiles(folder) {
         .sort();
 }
 
-// Create a table for each group
+// Create a separate table for each group
 function createGroup(title, samples, startIndex) {
 
     const groupContainer =
         document.getElementById("audio-groups");
 
-    // Add group title
+    // Group title
     const heading = document.createElement("h2");
     heading.textContent = title;
     groupContainer.appendChild(heading);
@@ -127,7 +127,7 @@ function createGroup(title, samples, startIndex) {
 
     headerRow.innerHTML = "<th>Method</th>";
 
-    // Generate five sample columns
+    // Generate sample columns
     samples.forEach((filename, i) => {
 
         const th = document.createElement("th");
@@ -160,12 +160,13 @@ function createGroup(title, samples, startIndex) {
             audio.autoplay = false;
             audio.preload = "none";
 
+            // Use uppercase GitHub folder names
             audio.src =
                 `./Audio/${folder}/${encodeURIComponent(filename)}`;
 
             cell.appendChild(audio);
 
-            // Pause all other audio samples
+            // Pause all other audio players
             audio.addEventListener("play", () => {
 
                 document.querySelectorAll("audio")
@@ -178,7 +179,7 @@ function createGroup(title, samples, startIndex) {
                     });
             });
 
-            // Automatically stop and reset
+            // Automatically stop and reset after playback
             audio.addEventListener("ended", () => {
 
                 audio.pause();
@@ -186,7 +187,7 @@ function createGroup(title, samples, startIndex) {
 
             });
 
-            // Display loading errors
+            // Display audio loading errors
             audio.addEventListener("error", () => {
 
                 if (!cell.querySelector(".error")) {
@@ -214,13 +215,13 @@ async function loadAudio() {
 
     try {
 
+        // Retrieve files using the correct folder names
         const [baselineFiles, grpoFiles] =
-            await Promise.all([
-                getFiles("ssl-se"),
-                getFiles("grpo-se")
-            ]);
+            await Promise.all(
+                methods.map(([name, folder]) => getFiles(folder))
+            );
 
-        // Select 15 matching samples
+        // Select 15 matching WAV files
         const samples = baselineFiles
             .filter(filename => grpoFiles.includes(filename))
             .slice(0, numSamples);
@@ -229,7 +230,7 @@ async function loadAudio() {
             throw new Error("No matching WAV files found.");
         }
 
-        // Divide samples into three groups
+        // Divide 15 samples into three groups of five
         for (let i = 0; i < groupTitles.length; i++) {
 
             const startIndex = i * 5;
