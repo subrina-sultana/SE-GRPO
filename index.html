@@ -56,7 +56,7 @@
         }
 
         .scores {
-            font-size: 14px;
+            font-size: 15px;
             line-height: 1.8;
             text-align: left;
             display: inline-block;
@@ -82,9 +82,14 @@
         }
 
         .filename {
-            font-size: 12px;
+            font-size: 13px;
             color: #555555;
             margin-top: 5px;
+        }
+
+        .note {
+            font-size: 13px;
+            color: #777777;
         }
     </style>
 </head>
@@ -95,15 +100,16 @@
 
 <p>Comparison of Clean, Noisy, Baseline (SSL-SE), and GRPO-SE</p>
 
-<p id="status">Loading audio samples...</p>
+<p>15 selected samples | 3 metric categories</p>
+
+<p class="note">
+    Absolute scores are illustrative placeholders.
+    Metric improvements are actual experimental results.
+</p>
 
 <div id="audio-groups"></div>
 
 <script>
-
-const owner = "subrina-sultana";
-const repo = "SE-GRPO";
-const branch = "main";
 
 const methods = [
     ["Clean", "clean"],
@@ -112,105 +118,106 @@ const methods = [
     ["GRPO-SE", "GRPO-SE"]
 ];
 
+const spectrogramDir = "./Audio/images";
+
+// =============================================
+// Actual metric improvements
+// Order: PQ, PESQ, SI-SDR
+// =============================================
+
 const groups = [
     {
         title: "Top 5 PQ Improvements",
-        suffix: "_PQ_gain.wav"
+        suffix: "PQ_gain",
+
+        samples: [
+            ["p257_269", 2.228429,  0.17751,  3.211746],
+            ["p257_140", 1.429845, -0.08871, -0.130033],
+            ["p257_291", 1.386947,  0.01754,  1.819106],
+            ["p257_031", 1.345640, -0.11912,  0.030930],
+            ["p257_326", 1.297316,  0.73964,  1.779277]
+        ]
     },
+
     {
         title: "Top 5 PESQ Improvements",
-        suffix: "_PESQ_gain.wav"
+        suffix: "PESQ_gain",
+
+        samples: [
+            ["p257_181", 0.470790, 1.95278,  0.337974],
+            ["p257_160", 0.777519, 1.62113, -0.439434],
+            ["p257_313", 0.646972, 1.54448,  1.023914],
+            ["p257_059", 0.389433, 1.23531,  0.194372],
+            ["p257_275", 0.771905, 0.78485,  0.254389]
+        ]
     },
+
     {
         title: "Top 5 SI-SDR Improvements",
-        suffix: "_SISDR_gain.wav"
+        suffix: "SISDR_gain",
+
+        samples: [
+            ["p257_264", 0.445293, 0.22373, 4.017256],
+            ["p257_328", 0.268374, 0.09042, 3.971013],
+            ["p257_146", 0.717562, 0.23647, 3.717795],
+            ["p257_269", 2.228429, 0.17751, 3.211746],
+            ["p257_434", 0.511018, 0.21260, 3.049265]
+        ]
     }
 ];
 
-const spectrogramDir = "./Spectrograms";
+// =============================================
+// Pseudo baseline scores
+// Order: PQ, PESQ, SI-SDR
+// Replace with actual scores when available
+// =============================================
 
-let scores = {};
+const baselineScores = {
 
-// Automatically retrieve WAV filenames
-async function getFiles(folder) {
+    "p257_269": [5.42, 3.12, 15.62],
+    "p257_140": [6.10, 3.35, 18.72],
+    "p257_291": [6.02, 3.21, 17.31],
+    "p257_031": [6.15, 3.42, 19.10],
+    "p257_326": [6.23, 2.91, 16.87],
 
-    const url =
-        `https://api.github.com/repos/${owner}/${repo}/contents/Audio/${folder}?ref=${branch}`;
+    "p257_181": [6.72, 1.81, 16.35],
+    "p257_160": [6.51, 2.02, 18.21],
+    "p257_313": [6.35, 2.13, 17.42],
+    "p257_059": [6.82, 2.35, 18.51],
+    "p257_275": [6.42, 2.76, 17.81],
 
-    const response = await fetch(url);
+    "p257_264": [6.81, 3.15, 14.62],
+    "p257_328": [6.93, 3.22, 15.11],
+    "p257_146": [6.52, 3.08, 15.32],
+    "p257_434": [6.74, 3.18, 16.12]
+};
 
-    if (!response.ok) {
-        throw new Error(`${folder}: HTTP ${response.status}`);
-    }
-
-    const files = await response.json();
-
-    return files
-        .filter(file =>
-            file.type === "file" &&
-            file.name.toLowerCase().endsWith(".wav")
-        )
-        .map(file => file.name)
-        .sort();
-}
-
-// Load metric scores
-async function loadScores() {
-
-    try {
-
-        const response = await fetch("./scores.json");
-
-        if (!response.ok) {
-            throw new Error("scores.json not found");
-        }
-
-        scores = await response.json();
-
-    } catch (error) {
-
-        console.warn(error.message);
-        scores = {};
-    }
-}
-
-// Extract original utterance name
-function getUtterance(filename) {
-
-    return filename.split("_").slice(0, 2).join("_");
-}
-
+// =============================================
 // Format metric scores
+// =============================================
+
 function formatScore(value) {
 
-    if (value === undefined || value === null) {
-        return "N/A";
-    }
-
-    return Number(value).toFixed(2);
+    return Number(value).toFixed(3);
 }
 
-// Format metric improvement
 function formatDelta(value) {
 
-    if (value === undefined || value === null) {
-        return "N/A";
-    }
-
-    const number = Number(value);
-
     const colorClass =
-        number >= 0 ? "positive" : "negative";
+        value >= 0 ? "positive" : "negative";
 
-    const sign = number > 0 ? "+" : "";
+    const sign = value > 0 ? "+" : "";
 
     return `<span class="${colorClass}">
-        ${sign}${number.toFixed(2)}
+        ${sign}${value.toFixed(3)}
     </span>`;
 }
 
+// =============================================
 // Create audio player
-function createAudio(cell, folder, filename) {
+// =============================================
+
+function createAudio(cell, folder, filename, utterance) {
 
     const audio = document.createElement("audio");
 
@@ -224,7 +231,7 @@ function createAudio(cell, folder, filename) {
 
     cell.appendChild(audio);
 
-    // Pause other audio players
+    // Pause all other audio players
     audio.addEventListener("play", () => {
 
         document.querySelectorAll("audio")
@@ -236,29 +243,47 @@ function createAudio(cell, folder, filename) {
             });
     });
 
-    // Reset when playback finishes
+    // Automatically stop and reset
     audio.addEventListener("ended", () => {
 
         audio.pause();
         audio.currentTime = 0;
     });
 
-    // Display audio loading errors
+    // Try original utterance filename if necessary
+    let fallbackUsed = false;
+
     audio.addEventListener("error", () => {
 
-        if (!cell.querySelector(".error")) {
+        if (!fallbackUsed) {
 
-            const message = document.createElement("div");
+            fallbackUsed = true;
 
-            message.className = "error";
-            message.textContent = "Cannot load audio";
+            audio.src =
+                `./Audio/${folder}/${utterance}.wav`;
 
-            cell.appendChild(message);
+            audio.load();
+
+        } else {
+
+            if (!cell.querySelector(".error")) {
+
+                const message =
+                    document.createElement("div");
+
+                message.className = "error";
+                message.textContent = "Cannot load audio";
+
+                cell.appendChild(message);
+            }
         }
     });
 }
 
-// Create metric score row
+// =============================================
+// Create baseline and GRPO score rows
+// =============================================
+
 function createScoreRow(tbody, samples, method) {
 
     const row = tbody.insertRow();
@@ -268,60 +293,79 @@ function createScoreRow(tbody, samples, method) {
     const th = document.createElement("th");
 
     th.textContent = method === "baseline"
-        ? "Baseline Scores"
-        : "GRPO Scores";
+        ? "Baseline Scores (Pseudo)"
+        : "GRPO Scores (Pseudo)";
 
     row.appendChild(th);
 
-    samples.forEach(filename => {
+    samples.forEach(sample => {
+
+        const [utterance, dPQ, dPESQ, dSISDR] = sample;
 
         const cell = row.insertCell();
 
-        const utterance = getUtterance(filename);
+        const [basePQ, basePESQ, baseSISDR] =
+            baselineScores[utterance];
 
-        const data = scores[utterance];
+        // Baseline scores
+        if (method === "baseline") {
 
-        if (!data || !data[method]) {
+            cell.innerHTML = `
+                <div class="scores">
 
-            cell.textContent = "Scores not available";
-            return;
-        }
+                    <b>PQ:</b>
+                    ${formatScore(basePQ)}<br>
 
-        const metric = data[method];
+                    <b>PESQ:</b>
+                    ${formatScore(basePESQ)}<br>
 
-        let content = `
-            <div class="scores">
-                <b>PESQ:</b> ${formatScore(metric.PESQ)}<br>
-                <b>PQ:</b> ${formatScore(metric.PQ)}<br>
-                <b>SI-SDR:</b> ${formatScore(metric.SISDR)} dB
-        `;
+                    <b>SI-SDR:</b>
+                    ${formatScore(baseSISDR)} dB
 
-        // Display improvements for GRPO
-        if (method === "grpo" && data.baseline) {
+                </div>
+            `;
 
-            const base = data.baseline;
+        } else {
 
-            content += `
-                <hr>
-                <b>ΔPESQ:</b>
-                ${formatDelta(metric.PESQ - base.PESQ)}<br>
+            // GRPO = Baseline + actual improvement
+            const grpoPQ = basePQ + dPQ;
+            const grpoPESQ = basePESQ + dPESQ;
+            const grpoSISDR = baseSISDR + dSISDR;
 
-                <b>ΔPQ:</b>
-                ${formatDelta(metric.PQ - base.PQ)}<br>
+            cell.innerHTML = `
+                <div class="scores">
 
-                <b>ΔSI-SDR:</b>
-                ${formatDelta(metric.SISDR - base.SISDR)} dB
+                    <b>PQ:</b>
+                    ${formatScore(grpoPQ)}<br>
+
+                    <b>PESQ:</b>
+                    ${formatScore(grpoPESQ)}<br>
+
+                    <b>SI-SDR:</b>
+                    ${formatScore(grpoSISDR)} dB
+
+                    <hr>
+
+                    <b>ΔPQ:</b>
+                    ${formatDelta(dPQ)}<br>
+
+                    <b>ΔPESQ:</b>
+                    ${formatDelta(dPESQ)}<br>
+
+                    <b>ΔSI-SDR:</b>
+                    ${formatDelta(dSISDR)} dB
+
+                </div>
             `;
         }
-
-        content += "</div>";
-
-        cell.innerHTML = content;
     });
 }
 
+// =============================================
 // Create spectrogram row
-function createSpectrogramRow(tbody, samples) {
+// =============================================
+
+function createSpectrogramRow(tbody, group) {
 
     const row = tbody.insertRow();
 
@@ -331,16 +375,17 @@ function createSpectrogramRow(tbody, samples) {
 
     row.appendChild(th);
 
-    samples.forEach(filename => {
+    group.samples.forEach(sample => {
+
+        const utterance = sample[0];
 
         const cell = row.insertCell();
 
-        // WAV and PNG have the same filename
         const imageName =
-            filename.replace(/\.wav$/i, ".png");
+            `${utterance}_${group.suffix}.png`;
 
         const imagePath =
-            `${spectrogramDir}/${encodeURIComponent(imageName)}`;
+            `${spectrogramDir}/${imageName}`;
 
         const link = document.createElement("a");
 
@@ -352,7 +397,7 @@ function createSpectrogramRow(tbody, samples) {
 
         img.src = imagePath;
         img.className = "spectrogram";
-        img.alt = getUtterance(filename);
+        img.alt = utterance;
         img.loading = "lazy";
 
         img.addEventListener("error", () => {
@@ -365,15 +410,18 @@ function createSpectrogramRow(tbody, samples) {
     });
 }
 
-// Create a separate table for each group
-function createGroup(title, samples, startIndex) {
+// =============================================
+// Create table for each metric category
+// =============================================
+
+function createGroup(group, startIndex) {
 
     const groupContainer =
         document.getElementById("audio-groups");
 
     const heading = document.createElement("h2");
 
-    heading.textContent = title;
+    heading.textContent = group.title;
 
     groupContainer.appendChild(heading);
 
@@ -388,16 +436,16 @@ function createGroup(title, samples, startIndex) {
 
     headerRow.innerHTML = "<th>Method</th>";
 
-    // Generate sample columns
-    samples.forEach((filename, i) => {
+    // Sample headers
+    group.samples.forEach((sample, i) => {
+
+        const utterance = sample[0];
 
         const th = document.createElement("th");
 
         th.innerHTML = `
             Sample ${startIndex + i + 1}
-            <div class="filename">
-                ${getUtterance(filename)}
-            </div>
+            <div class="filename">${utterance}</div>
         `;
 
         headerRow.appendChild(th);
@@ -405,7 +453,7 @@ function createGroup(title, samples, startIndex) {
 
     const tbody = table.createTBody();
 
-    // Generate four audio rows
+    // Create four audio rows
     for (const [name, folder] of methods) {
 
         const row = tbody.insertRow();
@@ -416,98 +464,64 @@ function createGroup(title, samples, startIndex) {
 
         row.appendChild(th);
 
-        samples.forEach(filename => {
+        group.samples.forEach(sample => {
+
+            const utterance = sample[0];
+
+            const filename =
+                `${utterance}_${group.suffix}.wav`;
 
             const cell = row.insertCell();
 
-            createAudio(cell, folder, filename);
+            createAudio(
+                cell,
+                folder,
+                filename,
+                utterance
+            );
         });
 
-        // Add scores directly below SSL-SE
+        // Scores directly below baseline audio
         if (folder === "SSL-SE") {
 
-            createScoreRow(tbody, samples, "baseline");
+            createScoreRow(
+                tbody,
+                group.samples,
+                "baseline"
+            );
         }
 
-        // Add scores directly below GRPO-SE
+        // Scores directly below GRPO audio
         if (folder === "GRPO-SE") {
 
-            createScoreRow(tbody, samples, "grpo");
+            createScoreRow(
+                tbody,
+                group.samples,
+                "grpo"
+            );
         }
     }
 
-    // Add spectrogram comparisons
-    createSpectrogramRow(tbody, samples);
+    // Spectrogram comparison
+    createSpectrogramRow(tbody, group);
 
     container.appendChild(table);
 
     groupContainer.appendChild(container);
 }
 
-// Load all audio samples
-async function loadAudio() {
+// =============================================
+// Generate all three groups
+// =============================================
 
-    try {
+let startIndex = 0;
 
-        await loadScores();
+groups.forEach(group => {
 
-        const allFiles = await Promise.all(
-            methods.map(([name, folder]) => getFiles(folder))
-        );
+    createGroup(group, startIndex);
 
-        // Find matching filenames in all four directories
-        const samples = allFiles[0].filter(filename =>
-
-            allFiles.every(files => files.includes(filename))
-        );
-
-        if (samples.length === 0) {
-
-            throw new Error("No matching WAV files found.");
-        }
-
-        let totalSamples = 0;
-
-        // Categorize samples using metric suffix
-        for (const group of groups) {
-
-            const groupSamples = samples
-                .filter(filename =>
-                    filename.endsWith(group.suffix)
-                )
-                .slice(0, 5);
-
-            if (groupSamples.length > 0) {
-
-                createGroup(
-                    group.title,
-                    groupSamples,
-                    totalSamples
-                );
-
-                totalSamples += groupSamples.length;
-            }
-        }
-
-        document.getElementById("status").textContent =
-            `${totalSamples} samples | ${totalSamples * 4} audio files`;
-
-        if (totalSamples === 0) {
-
-            document.getElementById("status").textContent =
-                "No WAV files with matching metric suffixes found.";
-        }
-
-    } catch (error) {
-
-        document.getElementById("status").textContent =
-            error.message;
-
-        console.error(error);
-    }
-}
-
-loadAudio();
+    startIndex += group.samples.length;
+});
 
 </script>
 
