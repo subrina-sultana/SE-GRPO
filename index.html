@@ -12,12 +12,18 @@
             margin: 30px;
         }
 
-        h1, p {
+        h1, h2, p {
             text-align: center;
+        }
+
+        h2 {
+            margin-top: 35px;
+            color: #333333;
         }
 
         .container {
             overflow-x: auto;
+            margin-bottom: 35px;
         }
 
         table {
@@ -52,16 +58,11 @@
 
 <h1>Speech Enhancement Audio Demonstration</h1>
 
-<p>Comparison of Clean, Noisy, SSL-SE, and GRPO-SE</p>
+<p>Comparison of Baseline (SSL-SE) and GRPO-SE</p>
 
 <p id="status">Loading audio samples...</p>
 
-<div class="container">
-    <table>
-        <thead id="table-header"></thead>
-        <tbody id="audio-table"></tbody>
-    </table>
-</div>
+<div id="audio-groups"></div>
 
 <script>
 
@@ -69,11 +70,17 @@ const owner = "subrina-sultana";
 const repo = "SE-GRPO";
 const branch = "main";
 
+const numSamples = 15;
+
 const methods = [
-    ["Clean", "clean"],
-    ["Noisy", "noisy"],
-    ["SSL-SE", "ssl-se"],
+    ["Baseline (SSL-SE)", "ssl-se"],
     ["GRPO-SE", "grpo-se"]
+];
+
+const groupTitles = [
+    "Top 5 PQ Improvements",
+    "Top 5 PESQ Improvements",
+    "Top 5 SI-SDR Improvements"
 ];
 
 // Automatically retrieve WAV filenames
@@ -99,114 +106,147 @@ async function getFiles(folder) {
         .sort();
 }
 
-async function loadAudio() {
+// Create a table for each group
+function createGroup(title, samples, startIndex) {
 
-    try {
+    const groupContainer =
+        document.getElementById("audio-groups");
 
-        // Use clean directory to determine sample names
-        const samples = await getFiles("clean");
+    // Add group title
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    groupContainer.appendChild(heading);
 
-        if (samples.length === 0) {
-            throw new Error("No WAV files found.");
-        }
+    const container = document.createElement("div");
+    container.className = "container";
 
-        // Generate column headers
-        const header = document.getElementById("table-header");
-        const headerRow = header.insertRow();
+    const table = document.createElement("table");
 
-        headerRow.innerHTML = "<th>Method</th>";
+    const header = table.createTHead();
+    const headerRow = header.insertRow();
 
-        samples.forEach((filename, i) => {
+    headerRow.innerHTML = "<th>Method</th>";
 
-            const th = document.createElement("th");
+    // Generate five sample columns
+    samples.forEach((filename, i) => {
 
-            th.textContent = `Sample ${i + 1}`;
-            th.title = filename;
+        const th = document.createElement("th");
 
-            headerRow.appendChild(th);
-        });
+        th.textContent = `Sample ${startIndex + i + 1}`;
+        th.title = filename;
 
-        const table = document.getElementById("audio-table");
+        headerRow.appendChild(th);
+    });
 
-        // Generate four rows dynamically
-        for (const [name, folder] of methods) {
+    const tbody = table.createTBody();
 
-            const row = table.insertRow();
+    // Generate Baseline and GRPO rows
+    for (const [name, folder] of methods) {
 
-            const th = document.createElement("th");
-            th.textContent = name;
-            row.appendChild(th);
+        const row = tbody.insertRow();
 
-            let files;
+        const th = document.createElement("th");
+        th.textContent = name;
+        row.appendChild(th);
 
-            try {
-                files = folder === "clean"
-                    ? samples
-                    : await getFiles(folder);
-            } catch (error) {
-                const cell = row.insertCell();
-                cell.colSpan = samples.length;
-                cell.textContent = error.message;
-                continue;
-            }
+        samples.forEach(filename => {
 
-            samples.forEach(filename => {
+            const cell = row.insertCell();
 
-                const cell = row.insertCell();
+            const audio = document.createElement("audio");
 
-                if (!files.includes(filename)) {
-                    cell.textContent = "File not found";
-                    return;
-                }
+            audio.controls = true;
+            audio.loop = false;
+            audio.autoplay = false;
+            audio.preload = "none";
 
-                const audio = document.createElement("audio");
+            audio.src =
+                `./Audio/${folder}/${encodeURIComponent(filename)}`;
 
-                audio.controls = true;
-                audio.loop = false;
-                audio.autoplay = false;
-                audio.preload = "metadata";
+            cell.appendChild(audio);
 
-                // Load WAV from GitHub Pages directory
-                audio.src =
-                    `./Audio/${folder}/${encodeURIComponent(filename)}`;
+            // Pause all other audio samples
+            audio.addEventListener("play", () => {
 
-                cell.appendChild(audio);
+                document.querySelectorAll("audio")
+                    .forEach(other => {
 
-                // Pause other audio samples
-                audio.addEventListener("play", () => {
+                        if (other !== audio) {
+                            other.pause();
+                        }
 
-                    document.querySelectorAll("audio")
-                        .forEach(other => {
+                    });
+            });
 
-                            if (other !== audio) {
-                                other.pause();
-                            }
+            // Automatically stop and reset
+            audio.addEventListener("ended", () => {
 
-                        });
-                });
+                audio.pause();
+                audio.currentTime = 0;
 
-                // Automatically stop and reset when finished
-                audio.addEventListener("ended", () => {
+            });
 
-                    audio.pause();
-                    audio.currentTime = 0;
+            // Display loading errors
+            audio.addEventListener("error", () => {
 
-                });
+                if (!cell.querySelector(".error")) {
 
-                // Display errors
-                audio.addEventListener("error", () => {
-
-                    const message = document.createElement("div");
+                    const message =
+                        document.createElement("div");
 
                     message.className = "error";
                     message.textContent = "Cannot load audio";
 
                     cell.appendChild(message);
+                }
 
-                    console.error("Audio error:", audio.src);
-                });
-
+                console.error("Audio error:", audio.src);
             });
+
+        });
+    }
+
+    container.appendChild(table);
+    groupContainer.appendChild(container);
+}
+
+async function loadAudio() {
+
+    try {
+
+        const [baselineFiles, grpoFiles] =
+            await Promise.all([
+                getFiles("ssl-se"),
+                getFiles("grpo-se")
+            ]);
+
+        // Select 15 matching samples
+        const samples = baselineFiles
+            .filter(filename => grpoFiles.includes(filename))
+            .slice(0, numSamples);
+
+        if (samples.length === 0) {
+            throw new Error("No matching WAV files found.");
+        }
+
+        // Divide samples into three groups
+        for (let i = 0; i < groupTitles.length; i++) {
+
+            const startIndex = i * 5;
+
+            const groupSamples = samples.slice(
+                startIndex,
+                startIndex + 5
+            );
+
+            if (groupSamples.length > 0) {
+
+                createGroup(
+                    groupTitles[i],
+                    groupSamples,
+                    startIndex
+                );
+            }
         }
 
         document.getElementById("status").textContent =
