@@ -86,11 +86,6 @@
             color: #555555;
             margin-top: 5px;
         }
-
-        .note {
-            font-size: 13px;
-            color: #777777;
-        }
     </style>
 </head>
 
@@ -101,11 +96,6 @@
 <p>Comparison of Clean, Noisy, Baseline (SSL-SE), and GRPO-SE</p>
 
 <p>15 selected samples | 3 metric categories</p>
-
-<p class="note">
-    Absolute scores are illustrative placeholders.
-    Metric improvements are actual experimental results.
-</p>
 
 <div id="audio-groups"></div>
 
@@ -121,8 +111,13 @@ const methods = [
 const spectrogramDir = "./Audio/images";
 
 // =============================================
-// Actual metric improvements
-// Order: PQ, PESQ, SI-SDR
+// Actual experimental results
+//
+// Order:
+// Utterance,
+// Baseline PESQ, SI-SDR, PQ,
+// GRPO PESQ, SI-SDR, PQ,
+// Delta PESQ, SI-SDR, PQ
 // =============================================
 
 const groups = [
@@ -131,11 +126,30 @@ const groups = [
         suffix: "PQ_gain",
 
         samples: [
-            ["p257_269", 2.228429,  0.17751,  3.211746],
-            ["p257_140", 1.429845, -0.08871, -0.130033],
-            ["p257_291", 1.386947,  0.01754,  1.819106],
-            ["p257_031", 1.345640, -0.11912,  0.030930],
-            ["p257_326", 1.297316,  0.73964,  1.779277]
+            ["p257_269",
+                2.7486, 14.0819, 4.3424,
+                2.9261, 17.2936, 6.5708,
+                0.1775, 3.2117, 2.2284],
+
+            ["p257_140",
+                3.3118, 18.0426, 5.3125,
+                3.2231, 17.9126, 6.7424,
+                -0.0887, -0.1300, 1.4298],
+
+            ["p257_291",
+                1.8636, 12.7004, 5.4414,
+                1.8812, 14.5195, 6.8283,
+                0.0175, 1.8191, 1.3869],
+
+            ["p257_031",
+                3.2505, 18.2778, 5.8112,
+                3.1314, 18.3088, 7.1568,
+                -0.1191, 0.0309, 1.3456],
+
+            ["p257_326",
+                2.9962, 15.5624, 5.8924,
+                3.7358, 17.3417, 7.1898,
+                0.7396, 1.7793, 1.2973]
         ]
     },
 
@@ -144,11 +158,30 @@ const groups = [
         suffix: "PESQ_gain",
 
         samples: [
-            ["p257_181", 0.470790, 1.95278,  0.337974],
-            ["p257_160", 0.777519, 1.62113, -0.439434],
-            ["p257_313", 0.646972, 1.54448,  1.023914],
-            ["p257_059", 0.389433, 1.23531,  0.194372],
-            ["p257_275", 0.771905, 0.78485,  0.254389]
+            ["p257_181",
+                1.5119, 19.2988, 6.7555,
+                3.4647, 19.6368, 7.2263,
+                1.9528, 0.3380, 0.4708],
+
+            ["p257_160",
+                1.7806, 19.3566, 6.2750,
+                3.4017, 18.9172, 7.0525,
+                1.6211, -0.4394, 0.7775],
+
+            ["p257_313",
+                1.7803, 17.6957, 6.3408,
+                3.3247, 18.7196, 6.9877,
+                1.5445, 1.0239, 0.6470],
+
+            ["p257_059",
+                2.2976, 22.0073, 6.9711,
+                3.5329, 22.2017, 7.3605,
+                1.2353, 0.1944, 0.3894],
+
+            ["p257_275",
+                1.6302, 15.3020, 6.2674,
+                2.4151, 15.5563, 7.0393,
+                0.7849, 0.2544, 0.7719]
         ]
     },
 
@@ -157,59 +190,53 @@ const groups = [
         suffix: "SISDR_gain",
 
         samples: [
-            ["p257_264", 0.445293, 0.22373, 4.017256],
-            ["p257_328", 0.268374, 0.09042, 3.971013],
-            ["p257_146", 0.717562, 0.23647, 3.717795],
-            ["p257_269", 2.228429, 0.17751, 3.211746],
-            ["p257_434", 0.511018, 0.21260, 3.049265]
+            ["p257_264",
+                3.6448, 17.7036, 6.8815,
+                3.8685, 21.7209, 7.3268,
+                0.2237, 4.0173, 0.4453],
+
+            ["p257_328",
+                3.3036, 18.0930, 7.2113,
+                3.3940, 22.0640, 7.4797,
+                0.0904, 3.9710, 0.2684],
+
+            ["p257_146",
+                3.3106, 12.9728, 6.2624,
+                3.5470, 16.6906, 6.9800,
+                0.2365, 3.7178, 0.7176],
+
+            ["p257_269",
+                2.7486, 14.0819, 4.3424,
+                2.9261, 17.2936, 6.5708,
+                0.1775, 3.2117, 2.2284],
+
+            ["p257_434",
+                3.3811, 15.1825, 6.7510,
+                3.5937, 18.2318, 7.2621,
+                0.2126, 3.0493, 0.5110]
         ]
     }
 ];
 
 // =============================================
-// Pseudo baseline scores
-// Order: PQ, PESQ, SI-SDR
-// Replace with actual scores when available
-// =============================================
-
-const baselineScores = {
-
-    "p257_269": [5.42, 3.12, 15.62],
-    "p257_140": [6.10, 3.35, 18.72],
-    "p257_291": [6.02, 3.21, 17.31],
-    "p257_031": [6.15, 3.42, 19.10],
-    "p257_326": [6.23, 2.91, 16.87],
-
-    "p257_181": [6.72, 1.81, 16.35],
-    "p257_160": [6.51, 2.02, 18.21],
-    "p257_313": [6.35, 2.13, 17.42],
-    "p257_059": [6.82, 2.35, 18.51],
-    "p257_275": [6.42, 2.76, 17.81],
-
-    "p257_264": [6.81, 3.15, 14.62],
-    "p257_328": [6.93, 3.22, 15.11],
-    "p257_146": [6.52, 3.08, 15.32],
-    "p257_434": [6.74, 3.18, 16.12]
-};
-
-// =============================================
-// Format metric scores
+// Format scores
 // =============================================
 
 function formatScore(value) {
 
-    return Number(value).toFixed(3);
+    return Number(value).toFixed(4);
 }
 
 function formatDelta(value) {
 
     const colorClass =
-        value >= 0 ? "positive" : "negative";
+        value > 0 ? "positive" :
+        value < 0 ? "negative" : "";
 
     const sign = value > 0 ? "+" : "";
 
     return `<span class="${colorClass}">
-        ${sign}${value.toFixed(3)}
+        ${sign}${value.toFixed(4)}
     </span>`;
 }
 
@@ -231,7 +258,7 @@ function createAudio(cell, folder, filename, utterance) {
 
     cell.appendChild(audio);
 
-    // Pause all other audio players
+    // Pause other audio players
     audio.addEventListener("play", () => {
 
         document.querySelectorAll("audio")
@@ -243,14 +270,14 @@ function createAudio(cell, folder, filename, utterance) {
             });
     });
 
-    // Automatically stop and reset
+    // Automatically stop and reset after playback
     audio.addEventListener("ended", () => {
 
         audio.pause();
         audio.currentTime = 0;
     });
 
-    // Try original utterance filename if necessary
+    // Try original filename if category filename fails
     let fallbackUsed = false;
 
     audio.addEventListener("error", () => {
@@ -293,67 +320,75 @@ function createScoreRow(tbody, samples, method) {
     const th = document.createElement("th");
 
     th.textContent = method === "baseline"
-        ? "Baseline Scores (Pseudo)"
-        : "GRPO Scores (Pseudo)";
+        ? "Baseline Scores"
+        : "GRPO Scores";
 
     row.appendChild(th);
 
     samples.forEach(sample => {
 
-        const [utterance, dPQ, dPESQ, dSISDR] = sample;
+        const [
+            utterance,
+
+            basePESQ,
+            baseSISDR,
+            basePQ,
+
+            grpoPESQ,
+            grpoSISDR,
+            grpoPQ,
+
+            dPESQ,
+            dSISDR,
+            dPQ
+
+        ] = sample;
 
         const cell = row.insertCell();
 
-        const [basePQ, basePESQ, baseSISDR] =
-            baselineScores[utterance];
-
-        // Baseline scores
+        // Actual baseline scores
         if (method === "baseline") {
 
             cell.innerHTML = `
                 <div class="scores">
 
-                    <b>PQ:</b>
-                    ${formatScore(basePQ)}<br>
-
                     <b>PESQ:</b>
                     ${formatScore(basePESQ)}<br>
 
                     <b>SI-SDR:</b>
-                    ${formatScore(baseSISDR)} dB
+                    ${formatScore(baseSISDR)} dB<br>
+
+                    <b>PQ:</b>
+                    ${formatScore(basePQ)}
 
                 </div>
             `;
 
         } else {
 
-            // GRPO = Baseline + actual improvement
-            const grpoPQ = basePQ + dPQ;
-            const grpoPESQ = basePESQ + dPESQ;
-            const grpoSISDR = baseSISDR + dSISDR;
-
+            // Actual GRPO scores and improvements
             cell.innerHTML = `
                 <div class="scores">
-
-                    <b>PQ:</b>
-                    ${formatScore(grpoPQ)}<br>
 
                     <b>PESQ:</b>
                     ${formatScore(grpoPESQ)}<br>
 
                     <b>SI-SDR:</b>
-                    ${formatScore(grpoSISDR)} dB
+                    ${formatScore(grpoSISDR)} dB<br>
+
+                    <b>PQ:</b>
+                    ${formatScore(grpoPQ)}
 
                     <hr>
-
-                    <b>ΔPQ:</b>
-                    ${formatDelta(dPQ)}<br>
 
                     <b>ΔPESQ:</b>
                     ${formatDelta(dPESQ)}<br>
 
                     <b>ΔSI-SDR:</b>
-                    ${formatDelta(dSISDR)} dB
+                    ${formatDelta(dSISDR)} dB<br>
+
+                    <b>ΔPQ:</b>
+                    ${formatDelta(dPQ)}
 
                 </div>
             `;
@@ -362,7 +397,7 @@ function createScoreRow(tbody, samples, method) {
 }
 
 // =============================================
-// Create spectrogram row
+// Create spectrogram comparison row
 // =============================================
 
 function createSpectrogramRow(tbody, group) {
@@ -385,7 +420,7 @@ function createSpectrogramRow(tbody, group) {
             `${utterance}_${group.suffix}.png`;
 
         const imagePath =
-            `${spectrogramDir}/${imageName}`;
+            `${spectrogramDir}/${encodeURIComponent(imageName)}`;
 
         const link = document.createElement("a");
 
@@ -397,7 +432,7 @@ function createSpectrogramRow(tbody, group) {
 
         img.src = imagePath;
         img.className = "spectrogram";
-        img.alt = utterance;
+        img.alt = `${utterance} spectrogram comparison`;
         img.loading = "lazy";
 
         img.addEventListener("error", () => {
@@ -481,7 +516,7 @@ function createGroup(group, startIndex) {
             );
         });
 
-        // Scores directly below baseline audio
+        // Actual scores below baseline audio
         if (folder === "SSL-SE") {
 
             createScoreRow(
@@ -491,7 +526,7 @@ function createGroup(group, startIndex) {
             );
         }
 
-        // Scores directly below GRPO audio
+        // Actual scores and deltas below GRPO audio
         if (folder === "GRPO-SE") {
 
             createScoreRow(
@@ -502,7 +537,7 @@ function createGroup(group, startIndex) {
         }
     }
 
-    // Spectrogram comparison
+    // Spectrogram comparisons
     createSpectrogramRow(tbody, group);
 
     container.appendChild(table);
